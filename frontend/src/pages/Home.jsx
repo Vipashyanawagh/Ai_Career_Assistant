@@ -92,6 +92,7 @@ export default function Home() {
       </section>
 
       {/* Features Section */}
+      <div></div>
       <section id="features" className="relative py-20 px-5 text-center   bg-[#101b38] ">
 
         <div className="max-w-6xl mx-auto">
@@ -106,9 +107,9 @@ export default function Home() {
               Smart AI tools to help you prepare for your dream job.
             </p>
           </div>
-
+  
           <div className="grid md:grid-cols-3 mx-10   gap-6">
-           
+         
             {[
               {
                 icon: FileCheck,
@@ -125,14 +126,16 @@ export default function Home() {
                 title: "Skill Gap Analysis",
                 desc: "Identify missing skills and build your personalized career roadmap."
               }
+              
             ].map((item) => {
               const Icon = item.icon;
-             
+            
               return (
                 <div
                   key={item.title}
                   className="p-7 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] hover:border-cyan-400/40 transition"
                 >
+                  <div className="flex flex-row items-center justify-start gap-4">
                   <div className="w-12 h-12 rounded-xl bg-cyan-500/15 flex items-center justify-center mb-5">
                     <Icon size={25} className="text-cyan-400" />
                   </div>
@@ -140,6 +143,7 @@ export default function Home() {
                   <h3 className="text-xl font-bold mb-3">
                     {item.title}
                   </h3>
+                  </div>
 
                   <p className="text-gray-400 leading-7">
                     {item.desc}

@@ -12,7 +12,7 @@ import {
   GraduationCap,
   BriefcaseBusiness,
   Code,
-  Target,
+  
   MapPin,
   User,
   Mail,
@@ -439,8 +439,7 @@ function ManageProfile() {
             <div className="mt-7">
 
               <div className="flex items-center gap-2 mb-3">
-                <Target size={18} className="text-cyan-700" />
-
+              
                 <label className="text-sm font-semibold text-gray-700">
                   Career Objective
                 </label>
