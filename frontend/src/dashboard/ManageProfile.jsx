@@ -12,30 +12,82 @@ import {
   GraduationCap,
   BriefcaseBusiness,
   Code,
+  Target,
+  MapPin,
+  User,
   Mail,
   Phone,
-  MapPin,
-  Target,
 } from "lucide-react";
 
-// Get saved user data
-const getSavedUser = () => {
+// Get saved data safely
+const getStorageData = (key) => {
   try {
-    return JSON.parse(localStorage.getItem("user") || "{}");
+    return JSON.parse(localStorage.getItem(key) || "{}");
   } catch {
     return {};
   }
 };
 
+// Reusable input component
+function FormInput({
+  label,
+  name,
+  value,
+  onChange,
+  placeholder,
+  type = "text",
+}) {
+  return (
+    <div className="w-full min-w-0">
+      <label className="block text-sm font-semibold text-gray-700 mb-2">
+        {label}
+      </label>
+
+      <input
+        type={type}
+        name={name}
+        value={value || ""}
+        onChange={onChange}
+        placeholder={placeholder}
+        className="w-full min-w-0 h-12 px-4 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 outline-none transition-all placeholder:text-gray-400 focus:border-cyan-600 focus:ring-4 focus:ring-cyan-50"
+      />
+    </div>
+  );
+}
+
+// Section heading
+function SectionHeading({ icon: Icon, title, description, color = "cyan" }) {
+  const colors = {
+    cyan: "bg-cyan-50 text-cyan-700",
+    purple: "bg-purple-50 text-purple-700",
+    blue: "bg-blue-50 text-blue-700",
+  };
+
+  return (
+    <div className="flex items-center gap-4 mb-7">
+      <div className={`w-12 h-12 shrink-0 rounded-xl flex items-center justify-center ${colors[color]}`}>
+        <Icon size={23} />
+      </div>
+
+      <div className="min-w-0">
+        <h2 className="text-lg font-bold text-[#172d55]">
+          {title}
+        </h2>
+        <p className="text-sm text-gray-500 mt-1">
+          {description}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function ManageProfile() {
   const navigate = useNavigate();
 
-  const savedUser = getSavedUser();
-  const savedProfile = JSON.parse(
-    localStorage.getItem("profile") || "{}"
-  );
+  const savedUser = getStorageData("user");
+  const savedProfile = getStorageData("profile");
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     name: savedProfile.name || savedUser.name || savedUser.fullName || "",
     email: savedProfile.email || savedUser.email || "",
     phone: savedProfile.phone || "",
@@ -44,21 +96,22 @@ function ManageProfile() {
     degree: savedProfile.degree || "B.Tech",
     branch: savedProfile.branch || "Computer Science",
     graduationYear: savedProfile.graduationYear || "2027",
-    experience: savedProfile.experience || "",
+    experience: savedProfile.experience || "Fresher",
     objective: savedProfile.objective || "",
-    profileImage:
-      savedProfile.profileImage || savedUser.profileImage || "",
-  });
+    profileImage: savedProfile.profileImage || savedUser.profileImage || "",
+  }));
 
-  const [skills, setSkills] = useState(
-    savedProfile.skills || ["React.js", "Node.js", "MongoDB"]
+  const [skills, setSkills] = useState(() =>
+    Array.isArray(savedProfile.skills)
+      ? savedProfile.skills
+      : ["React.js", "Node.js", "MongoDB"]
   );
 
   const [newSkill, setNewSkill] = useState("");
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // Handle input changes
+  // Input handler
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -68,9 +121,9 @@ function ManageProfile() {
     }));
   };
 
-  // Upload profile image
+  // Image upload
   const handleImageUpload = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
 
     if (!file) return;
 
@@ -91,9 +144,11 @@ function ManageProfile() {
         ...prev,
         profileImage: reader.result,
       }));
+      setMessage("");
     };
 
     reader.readAsDataURL(file);
+    e.target.value = "";
   };
 
   // Add skill
@@ -103,11 +158,13 @@ function ManageProfile() {
     if (!skill) return;
 
     if (skills.some((item) => item.toLowerCase() === skill.toLowerCase())) {
+      setMessage("This skill is already added.");
       return;
     }
 
     setSkills((prev) => [...prev, skill]);
     setNewSkill("");
+    setMessage("");
   };
 
   // Delete skill
@@ -130,18 +187,18 @@ function ManageProfile() {
 
       localStorage.setItem("profile", JSON.stringify(profileData));
 
-      // Update existing user information too
-      const currentUser = getSavedUser();
+      const currentUser = getStorageData("user");
 
-      const updatedUser = {
-        ...currentUser,
-        name: formData.name,
-        fullName: formData.name,
-        email: formData.email,
-        profileImage: formData.profileImage,
-      };
-
-      localStorage.setItem("user", JSON.stringify(updatedUser));
+      localStorage.setItem(
+        "user",
+        JSON.stringify({
+          ...currentUser,
+          name: formData.name,
+          fullName: formData.name,
+          email: formData.email,
+          profileImage: formData.profileImage,
+        })
+      );
 
       setMessage("Profile saved successfully!");
     } catch (error) {
@@ -152,59 +209,36 @@ function ManageProfile() {
     }
   };
 
-  // Reusable input
-  const FormInput = ({
-    label,
-    name,
-    placeholder,
-    type = "text",
-  }) => (
-    <div className="w-full min-w-0">
-      <label className="block text-sm font-semibold text-gray-700 mb-2">
-        {label}
-      </label>
-
-      <input
-        type={type}
-        name={name}
-        value={formData[name]}
-        onChange={handleChange}
-        placeholder={placeholder}
-        className="w-full min-w-0 border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100 transition"
-      />
-    </div>
-  );
-
   return (
-   <div className="w-full min-w-0 max-w-full overflow-x-hidden bg-[#f4f7fb]">
-      <form onSubmit={handleSave} className="w-full min-w-0">
+    <div className="w-full min-w-0 max-w-full">
+      <form onSubmit={handleSave} className="w-full max-w-6xl mx-auto">
 
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-7">
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5 mb-7">
 
           <div>
             <button
               type="button"
               onClick={() => navigate("/dashboard")}
-              className="flex items-center gap-2 text-sm text-gray-500 hover:text-cyan-700 mb-3"
+              className="flex items-center gap-2 text-sm text-gray-500 hover:text-cyan-700 mb-4 transition"
             >
               <ArrowLeft size={17} />
               Back to Dashboard
             </button>
 
-            <h1 className="text-2xl md:text-3xl font-bold text-[#172d55]">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#172d55]">
               Manage Profile
             </h1>
 
             <p className="text-sm text-gray-500 mt-2">
-              Update your personal information and professional details.
+              Manage your personal and professional information.
             </p>
           </div>
 
           <button
             type="submit"
             disabled={saving}
-            className="flex items-center justify-center gap-2 bg-[#087eaa] hover:bg-[#06688f] disabled:opacity-60 text-white px-6 py-3 rounded-xl font-semibold text-sm shadow-sm transition"
+            className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#087eaa] text-white text-sm font-semibold hover:bg-[#06688f] transition shadow-sm disabled:opacity-60"
           >
             <Save size={18} />
             {saving ? "Saving..." : "Save Profile"}
@@ -212,10 +246,11 @@ function ManageProfile() {
 
         </div>
 
-        {/* Message */}
+        {/* Success / Error Message */}
         {message && (
           <div
-            className={`mb-5 p-4 rounded-xl text-sm ${
+            role="status"
+            className={`mb-5 p-4 rounded-xl text-sm font-medium ${
               message.includes("successfully")
                 ? "bg-green-50 text-green-700 border border-green-200"
                 : "bg-red-50 text-red-700 border border-red-200"
@@ -225,221 +260,297 @@ function ManageProfile() {
           </div>
         )}
 
-        {/* Profile Photo */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-7 mb-6">
+        {/* ONE MAIN WHITE CARD */}
+        <div className="w-full min-w-0 bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-7 lg:p-9">
 
-          <h2 className="text-lg font-bold text-[#172d55] mb-6">
-            Profile Information
-          </h2>
+          {/* Profile Information */}
+          <section>
 
-          <div className="flex flex-col sm:flex-row items-center gap-5">
+            
+            {/* Profile Image */}
+            <div className="flex flex-col sm:flex-row items-center sm:items-center gap-5 mb-9 p-5 bg-[#f8fafc] rounded-xl border border-gray-100">
 
-            <div className="relative shrink-0">
+              <div className="relative shrink-0">
 
-              {formData.profileImage ? (
-                <img
-                  src={formData.profileImage}
-                  alt="Profile"
-                  className="w-28 h-28 rounded-full object-cover border-4 border-cyan-100"
-                />
-              ) : (
-                <div className="w-28 h-28 rounded-full bg-cyan-50 flex items-center justify-center border-4 border-cyan-100">
-                  <UserRound size={48} className="text-cyan-700" />
+                {formData.profileImage ? (
+                  <img
+                    src={formData.profileImage}
+                    alt="Profile"
+                    className="w-24 h-24 rounded-full object-cover border-4 border-cyan-100"
+                  />
+                ) : (
+                  <div className="w-24 h-24 rounded-full bg-cyan-50 border-4 border-cyan-100 flex items-center justify-center">
+                    <UserRound size={42} className="text-cyan-700" />
+                  </div>
+                )}
+
+                <label
+                  htmlFor="profile-image"
+                  className="absolute bottom-0 right-0 w-9 h-9 flex items-center justify-center rounded-full bg-[#087eaa] text-white cursor-pointer shadow-md hover:bg-[#06688f] transition"
+                >
+                  <Camera size={17} />
+
+                  <input
+                    id="profile-image"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                  />
+                </label>
+
+              </div>
+
+              <div className="text-center sm:text-left">
+                <h3 className="text-lg font-bold text-[#172d55]">
+                  {formData.name || "Your Name"}
+                </h3>
+
+               
+              </div>
+
+            </div>
+
+            {/* Personal Details */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-7 gap-y-6">
+
+              <FormInput 
+                label="Full Name"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                placeholder="Enter your full name"
+              />
+
+              <FormInput
+                label="Email Address"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="Enter your email address"
+                type="email"
+              />
+
+              <FormInput
+                label="Phone Number"
+                name="phone"
+                value={formData.phone}
+                onChange={handleChange}
+                placeholder="Enter your phone number"
+                type="tel"
+              />
+
+              <FormInput
+                label="Location"
+                name="location"
+                value={formData.location}
+                onChange={handleChange}
+                placeholder="City, State"
+              />
+
+            </div>
+
+          </section>
+
+          <div className="my-10 border-t border-gray-100" />
+
+          {/* Education Details */}
+          <section>
+
+            <SectionHeading
+              icon={GraduationCap}
+              title="Education Details"
+              description="Add your academic qualifications."
+              color="purple"
+            />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-7 gap-y-6">
+
+              <FormInput
+                label="College / University"
+                name="college"
+                value={formData.college}
+                onChange={handleChange}
+                placeholder="Enter college name"
+              />
+
+              <div className="w-full">
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Degree
+                </label>
+
+                <select
+                  name="degree"
+                  value={formData.degree}
+                  onChange={handleChange}
+                  className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 outline-none focus:border-cyan-600 focus:ring-4 focus:ring-cyan-50"
+                >
+                  <option value="B.Tech">B.Tech</option>
+                  <option value="B.E.">B.E.</option>
+                  <option value="BCA">BCA</option>
+                  <option value="MCA">MCA</option>
+                  <option value="M.Tech">M.Tech</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <FormInput
+                label="Branch / Specialization"
+                name="branch"
+                value={formData.branch}
+                onChange={handleChange}
+                placeholder="e.g. Computer Science"
+              />
+
+              <FormInput
+                label="Graduation Year"
+                name="graduationYear"
+                value={formData.graduationYear}
+                onChange={handleChange}
+                placeholder="e.g. 2027"
+              />
+
+            </div>
+
+          </section>
+
+          <div className="my-10 border-t border-gray-100" />
+
+          {/* Professional Details */}
+          <section>
+
+            <SectionHeading
+              icon={BriefcaseBusiness}
+              title="Professional Details"
+              description="Share your professional experience and career goals."
+              color="purple"
+            />
+
+            <div className="max-w-xl">
+              <FormInput
+                label="Experience"
+                name="experience"
+                value={formData.experience}
+                onChange={handleChange}
+                placeholder="e.g. Fresher / 1 Year"
+              />
+            </div>
+
+            <div className="mt-7">
+
+              <div className="flex items-center gap-2 mb-3">
+                <Target size={18} className="text-cyan-700" />
+
+                <label className="text-sm font-semibold text-gray-700">
+                  Career Objective
+                </label>
+              </div>
+
+              <textarea
+                name="objective"
+                value={formData.objective}
+                onChange={handleChange}
+                rows={5}
+                placeholder="Write your career objective..."
+                className="w-full min-w-0 px-4 py-3 rounded-xl border border-gray-200 text-sm text-gray-800 outline-none resize-y transition focus:border-cyan-600 focus:ring-4 focus:ring-cyan-50 placeholder:text-gray-400"
+              />
+
+            </div>
+
+          </section>
+
+          <div className="my-10 border-t border-gray-100" />
+
+          {/* Technical Skills */}
+          <section>
+
+            <SectionHeading
+              icon={Code}
+              title="Technical Skills"
+              description="Add your programming languages, frameworks and tools."
+              color="blue"
+            />
+
+            <div className="flex flex-col sm:flex-row gap-3">
+
+              <input
+                type="text"
+                value={newSkill}
+                onChange={(e) => setNewSkill(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddSkill();
+                  }
+                }}
+                placeholder="Enter a skill (e.g. React.js)"
+                className="flex-1 min-w-0 h-12 px-4 rounded-xl border border-gray-200 text-sm outline-none focus:border-cyan-600 focus:ring-4 focus:ring-cyan-50"
+              />
+
+              <button
+                type="button"
+                onClick={handleAddSkill}
+                className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#172d55] text-white text-sm font-semibold hover:bg-[#087eaa] transition"
+              >
+                <Plus size={18} />
+                Add Skill
+              </button>
+
+            </div>
+
+            {/* Skills List */}
+            <div className="flex flex-wrap gap-3 mt-6">
+
+              {skills.map((skill, index) => (
+                <div
+                  key={`${skill}-${index}`}
+                  className="flex items-center gap-3 px-4 py-2.5 rounded-lg bg-cyan-50 text-cyan-800 text-sm font-medium border border-cyan-100"
+                >
+                  {skill}
+
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteSkill(index)}
+                    className="text-red-500 hover:text-red-700 transition"
+                    title="Remove skill"
+                    aria-label={`Remove ${skill}`}
+                  >
+                    <Trash2 size={15} />
+                  </button>
                 </div>
+              ))}
+
+              {skills.length === 0 && (
+                <p className="text-sm text-gray-400">
+                  No skills added yet.
+                </p>
               )}
 
-              <label className="absolute bottom-0 right-0 bg-[#087eaa] text-white p-2 rounded-full cursor-pointer shadow-md hover:bg-blue-700">
-                <Camera size={17} />
-
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageUpload}
-                  className="hidden"
-                />
-              </label>
-
             </div>
 
-            <div className="text-center sm:text-left">
-              <h3 className="text-lg font-bold text-[#172d55]">
-                {formData.name || "Your Name"}
-              </h3>
+          </section>
 
-              
-              
-            </div>
-
-          </div>
-
-          {/* Personal Details */}
-        
-{/* Personal Details */}
-<div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5 mt-10">
-
-  <div className="max-w-[320px] w-full pt-3 ">
-    <FormInput label="Full Name" name="name" placeholder="Enter your full name" />
-  </div>
-
-  <div className="max-w-[320px] w-full">
-    <FormInput label="Email Address" name="email" placeholder="Enter your email" type="email" />
-  </div>
-
-  <div className="max-w-[320px] w-full">
-    <FormInput label="Phone Number" name="phone" placeholder="Enter your phone number" type="tel" />
-  </div>
-
-  <div className="max-w-[320px] w-full">
-    <FormInput label="Location" name="location" placeholder="City, State" />
-  </div>
-
-</div>
-
-         
-         </div>
-
-        {/* Education */}
-       
-
-        {/* Professional Details */}
-        
-
-<div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-7 mt-5 mb-6">
-
-  <div className="flex items-center gap-3 mb-6">
-    <div className="p-3 bg-purple-50 text-purple-600 rounded-xl">
-      <BriefcaseBusiness size={23} />
-    </div>
-
-    <div className="mt-4 mb-4">
-  <h2 className="text-lg font-bold text-[#172d55]">
-    Professional Details
-  </h2>
-  <p className="text-xs text-gray-500">
-    Share your professional experience.
-  </p>
-</div>
-  </div>
-
-  {/* Experience */}
-  <div className="max-w-md">
-    <FormInput
-      label="Experience"
-      name="experience"
-      placeholder="e.g. Fresher"
-    />
-  </div>
-
-  {/* Career Objective */}
-  <div className="mt-6 max-w-2xl">
-
-    <div className="flex items-center gap-2 mb-3">
-      <Target size={19} className="text-cyan-700" />
-
-      <label className="text-sm font-semibold text-gray-700">
-        Career Objective
-      </label>
-    </div>
-
-    <textarea
-      name="objective"
-      value={formData.objective}
-      onChange={handleChange}
-      rows={4}
-      placeholder="Write your career objective..."
-      className="w-full min-w-0 border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100 resize-y"
-    />
-
-  </div>
-</div>
-
-
-
-        {/* Skills */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-7 mb-6">
-
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-3 bg-cyan-50 text-cyan-700 rounded-xl">
-              <Code size={23} />
-            </div>
-
-            <div>
-              <h2 className="text-lg font-bold text-[#172d55]">
-                Technical Skills
-              </h2>
-              <p className="text-xs text-gray-500">
-                Add your technical skills.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-3">
-
-            <input
-              type="text"
-              value={newSkill}
-              onChange={(e) => setNewSkill(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleAddSkill();
-                }
-              }}
-              placeholder="Enter a skill (e.g. React.js)"
-              className="flex-1 min-w-0 border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-cyan-500"
-            />
+          {/* Bottom Save */}
+          <div className="flex flex-col sm:flex-row justify-end gap-3 mt-10 pt-7 border-t border-gray-100">
 
             <button
               type="button"
-              onClick={handleAddSkill}
-              className="flex items-center justify-center gap-2 bg-[#172d55] text-white px-5 py-3 rounded-xl hover:bg-[#087eaa] transition"
+              onClick={() => navigate("/dashboard")}
+              className="px-6 py-3 rounded-xl border border-gray-200 text-gray-600 text-sm font-semibold hover:bg-gray-50 transition"
             >
-              <Plus size={18} />
-              Add Skill
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex items-center justify-center gap-2 px-8 py-3 rounded-xl bg-[#087eaa] text-white text-sm font-semibold shadow-sm hover:bg-[#06688f] transition disabled:opacity-60"
+            >
+              <Save size={18} />
+              {saving ? "Saving..." : "Save Profile"}
             </button>
 
           </div>
-
-          <div className="flex flex-wrap gap-3 mt-5">
-
-            {skills.map((skill, index) => (
-              <div
-                key={`${skill}-${index}`}
-                className="flex items-center gap-2 bg-cyan-50 text-cyan-800 px-4 py-2 rounded-lg text-sm font-medium"
-              >
-                {skill}
-
-                <button
-                  type="button"
-                  onClick={() => handleDeleteSkill(index)}
-                  className="text-red-500 hover:text-red-700"
-                  title="Remove skill"
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            ))}
-
-            {skills.length === 0 && (
-              <p className="text-sm text-gray-400">
-                No skills added yet.
-              </p>
-            )}
-
-          </div>
-        </div>
-
-        {/* Bottom Save Button */}
-        <div className="flex justify-end pb-6">
-
-          <button
-            type="submit"
-            disabled={saving}
-            className="flex items-center justify-center gap-2 bg-[#087eaa] hover:bg-[#06688f] text-white px-8 py-3 rounded-xl font-semibold shadow-md transition disabled:opacity-60"
-          >
-            <Save size={18} />
-            {saving ? "Saving..." : "Save Profile"}
-          </button>
 
         </div>
 

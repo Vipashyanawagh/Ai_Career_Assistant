@@ -4,24 +4,22 @@ import Sidebar from "../components/Sidebar";
 
 function DashboardLayout() {
   return (
-   <div className="min-h-screen w-full bg-[#f4f7fb] flex flex-col lg:flex-row gap-4">
+    <div className="min-h-screen w-full bg-[#f4f7fb] flex">
 
-  {/* Sidebar */}
-  <aside className="w-full lg:w-72 lg:min-w-72 lg:shrink-0">
-    <Sidebar />
-  </aside>
+      {/* Sidebar */}
+      <Sidebar />
 
-  {/* Main Content */}
-  <div className="flex-1 min-w-0 w-full overflow-x-hidden">
-    <main className="w-full min-w-0 p-4 md:p-6 lg:p-8">
-      <div>  
-         <Outlet />
-      </div>
-   
-    </main>
-  </div>
+      {/* Desktop Sidebar Space */}
+      <div className="hidden lg:block w-72 shrink-0" />
 
-</div>
+      {/* Main Content */}
+      <main className="flex-1 min-w-0 w-full p-4 pt-16 md:p-6 md:pt-16 lg:p-8">
+        <div className="w-full min-w-0">
+          <Outlet />
+        </div>
+      </main>
+
+    </div>
   );
 }
 
